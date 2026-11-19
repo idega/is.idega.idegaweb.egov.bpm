@@ -10,6 +10,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -482,7 +484,8 @@ public class CasesBPMProcessDefinitionW extends DefaultBPMProcessDefinitionW {
 			if (piId instanceof Number) {
 				piBind.setProcInstId(((Number) piId).longValue());
 			} else {
-				piBind.setProcInstId(Long.valueOf(piId.toString().hashCode()));
+				Long procInstId = getUniqueId(piId);
+				piBind.setProcInstId(procInstId);
 				piBind.setUuid(piId.toString());
 			}
 			piBind.setCaseIdentierID(caseIdentifierNumber);
@@ -505,6 +508,22 @@ public class CasesBPMProcessDefinitionW extends DefaultBPMProcessDefinitionW {
 		}
 
 		return result;
+	}
+
+	private Long getUniqueId(Object piId) {
+	    if (piId == null) {
+	        return null;
+	    }
+
+	    String s = piId.toString();
+	    try {
+	        UUID uuid = UUID.fromString(s);
+	        if (uuid.version() == 1) {
+	            return uuid.timestamp();
+	        }
+	    } catch (Exception e) {}
+
+	    return ThreadLocalRandom.current().nextLong() | Long.MIN_VALUE;
 	}
 
 	@Transactional(readOnly = false)
