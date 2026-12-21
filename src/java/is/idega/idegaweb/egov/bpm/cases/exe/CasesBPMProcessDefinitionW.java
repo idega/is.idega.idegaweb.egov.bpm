@@ -37,7 +37,6 @@ import com.idega.block.process.data.CaseStatus;
 import com.idega.block.process.data.model.CaseCodeModel;
 import com.idega.bpm.BPMConstants;
 import com.idega.bpm.exe.DefaultBPMProcessDefinitionW;
-import com.idega.bpm.xformsview.XFormsView;
 import com.idega.business.IBOLookup;
 import com.idega.business.IBOLookupException;
 import com.idega.business.IBORuntimeException;
@@ -665,7 +664,6 @@ public class CasesBPMProcessDefinitionW extends DefaultBPMProcessDefinitionW {
 						Long startTaskId = pd.getTaskMgmtDefinition().getStartTask().getId();
 
 						List<String> preferred = new ArrayList<>(1);
-						preferred.add(XFormsView.VIEW_TYPE);
 						View view = getBpmFactory().getViewByTask(startTaskId, true, preferred);
 						view.takeView();
 

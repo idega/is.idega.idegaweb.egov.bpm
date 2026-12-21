@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 
 import com.idega.block.email.client.business.ApplicationEmailEvent;
 import com.idega.bpm.exe.DefaultBPMProcessInstanceW;
-import com.idega.bpm.xformsview.IXFormViewFactory;
 import com.idega.core.file.tmp.TmpFileResolver;
 import com.idega.core.file.tmp.TmpFileResolverType;
 import com.idega.core.file.tmp.TmpFilesManager;
@@ -29,7 +28,6 @@ public class EmailMessagesAttacher implements ApplicationListener<ApplicationEma
 	private CasesBPMDAO casesBPMDAO;
 	private BPMContext idegaJbpmContext;
 	private BPMFactory bpmFactory;
-	private IXFormViewFactory xfvFact;
 	private TmpFilesManager fileUploadManager;
 	private TmpFileResolver uploadedResourceResolver;
 
@@ -66,15 +64,6 @@ public class EmailMessagesAttacher implements ApplicationListener<ApplicationEma
 	@Autowired
 	public void setBpmFactory(BPMFactory bpmFactory) {
 		this.bpmFactory = bpmFactory;
-	}
-
-	public IXFormViewFactory getXfvFact() {
-		return xfvFact;
-	}
-
-	@Autowired
-	public void setXfvFact(IXFormViewFactory xfvFact) {
-		this.xfvFact = xfvFact;
 	}
 
 	public TmpFilesManager getFileUploadManager() {

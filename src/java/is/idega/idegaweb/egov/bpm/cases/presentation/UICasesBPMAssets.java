@@ -19,7 +19,6 @@ import com.idega.block.web2.business.JQuery;
 import com.idega.block.web2.business.Web2Business;
 import com.idega.bpm.pdf.servlet.BPMTaskPDFPrinter;
 import com.idega.bpm.pdf.servlet.CaseLogsToPDFWriter;
-import com.idega.bpm.pdf.servlet.XFormToPDFWriter;
 import com.idega.business.IBOLookup;
 import com.idega.business.IBOLookupException;
 import com.idega.business.IBORuntimeException;
@@ -137,11 +136,6 @@ public class UICasesBPMAssets extends IWBaseComponent {
 		attachmentLink.setMediaWriterClass(AttachmentWriter.class);
 		linksContainer.getChildren().add(attachmentLink);
 
-		DownloadLink pdfLink = new DownloadLink();
-		pdfLink.setStyleClass(CasesEngineImp.PDF_GENERATOR_AND_DOWNLOAD_LINK_STYLE_CLASS);
-		pdfLink.setMediaWriterClass(XFormToPDFWriter.class);
-		linksContainer.getChildren().add(pdfLink);
-
 		DownloadLink casePDFLink = new DownloadLink();
 		casePDFLink.setStyleClass(CasesEngineImp.CASE_LOGS_PDF_DOWNLOAD_LINK_STYLE_CLASS);
 		casePDFLink.setMediaWriterClass(CaseLogsToPDFWriter.class);
@@ -171,7 +165,7 @@ public class UICasesBPMAssets extends IWBaseComponent {
 						.getProcessInstance(pId);
 				List<CaseStateInstance> states = getCasesBPMDAO().getStateInstancesForProcess(pId);
 				if (!ListUtil.isEmpty(states)) {
-					List<CaseStatePresentation> stateTable = new ArrayList<CaseStatePresentation>();
+					List<CaseStatePresentation> stateTable = new ArrayList<>();
 					for (int i = 0; i < states.size(); i++){
 						CaseStatePresentation statePrsnt = new CaseStatePresentation();
 						CaseStateInstance state = states.get(i);
@@ -370,7 +364,7 @@ public class UICasesBPMAssets extends IWBaseComponent {
 		JQuery jQuery = getJQuery();
 
 		//	CSS sources
-		List<String> cssFiles = new ArrayList<String>();
+		List<String> cssFiles = new ArrayList<>();
 		cssFiles.add(web2.getBundleUriToLinkLinksWithFilesStyleFile());
 		cssFiles.add(web2.getBundleURIToJQGridStyles());
 		cssFiles.add(web2.getBundleUriToHumanizedMessagesStyleSheet());
@@ -381,7 +375,7 @@ public class UICasesBPMAssets extends IWBaseComponent {
 		boolean isSingle = CoreUtil.isSingleComponentRenderingProcess(iwc);
 
 		//	JS sources
-		List<String> scripts = new ArrayList<String>();
+		List<String> scripts = new ArrayList<>();
 		if (!isSingle) {
 			scripts.add(jQuery.getBundleURIToJQueryLib());
 		}

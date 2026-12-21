@@ -3,6 +3,7 @@ package is.idega.idegaweb.egov.bpm.presentation;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.io.Serializable;
 import java.io.StringWriter;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
@@ -16,6 +17,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.UUID;
+import java.util.logging.Logger;
 
 import javax.el.ELContext;
 import javax.el.ELContextEvent;
@@ -38,18 +41,17 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletRequestWrapper;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
+import javax.servlet.http.HttpSessionContext;
 import javax.servlet.http.HttpUpgradeHandler;
 import javax.servlet.http.Part;
 
 import org.apache.myfaces.context.servlet.ServletExternalContextImpl;
 import org.apache.myfaces.el.unified.FacesELContext;
 import org.apache.myfaces.shared_tomahawk.renderkit.html.HtmlResponseWriterImpl;
-import org.chiba.web.WebFactory;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 
 import com.idega.business.IBOLookup;
-import com.idega.chiba.web.session.impl.IdegaXFormHttpSession;
 import com.idega.core.builder.data.ICDomain;
 import com.idega.core.file.util.MimeTypeUtil;
 import com.idega.idegaweb.IWMainApplication;
@@ -58,6 +60,7 @@ import com.idega.presentation.IWContext;
 import com.idega.user.business.UserBusiness;
 import com.idega.user.dao.UserDAO;
 import com.idega.user.data.bean.User;
+import com.idega.util.ArrayUtil;
 import com.idega.util.CoreConstants;
 import com.idega.util.LocaleUtil;
 import com.idega.util.RequestUtil;
@@ -217,7 +220,7 @@ public class IWContextMockUp extends IWContext {
 	@Override
 	public HttpSession getSession() {
 		if (session == null) {
-			session = new IdegaXFormHttpSession(
+			session = new HttpSessionMockup(
 					IWMainApplication.getDefaultIWMainApplication().getServletContext(),
 					String.valueOf(new Random().nextInt(Integer.MAX_VALUE)),
 					System.currentTimeMillis()
@@ -882,7 +885,6 @@ public class IWContextMockUp extends IWContext {
 					return null;
 				}
 			});
-			request.setAttribute(WebFactory.SCRIPTED, Boolean.TRUE.toString());
 			request.setAttribute(RequestUtil.HEADER_USER_AGENT, "Request mock-up");
 
 			setBPMUser(((HttpServletRequestMockUp) request).requestAttributes);
@@ -982,4 +984,122 @@ public class IWContextMockUp extends IWContext {
 			e.printStackTrace();
 		}
 	}
+
+	private class HttpSessionMockup implements HttpSession, Serializable {
+
+		private static final long serialVersionUID = 746156651244950408L;
+
+		private Logger LOGGER = Logger.getLogger(HttpSessionMockup.class.getName());
+
+		private int maxInactiveInterval;
+
+		private long creationTime;
+
+		private ServletContext servletContext;
+
+		private String id;
+
+		private Map<String, Object> values;
+		private Map<String, Object> attributes;
+
+		public HttpSessionMockup(ServletContext servletContext, String id, long creationTime) {
+			this.servletContext = servletContext;
+			this.id = id.concat(CoreConstants.UNDER).concat(UUID.randomUUID().toString());
+			this.creationTime = creationTime;
+
+			values = new HashMap<>();
+			attributes = new HashMap<>();
+		}
+
+		@Override
+		public Object getAttribute(String key) {
+			return attributes.get(key);
+		}
+
+		@Override
+		public Enumeration<String> getAttributeNames() {
+			return Collections.enumeration(attributes.keySet());
+		}
+
+		@Override
+		public long getCreationTime() {
+			return creationTime;
+		}
+
+		@Override
+		public String getId() {
+			return id;
+		}
+
+		@Override
+		public long getLastAccessedTime() {
+			// TODO Auto-generated method stub
+			return 0;
+		}
+
+		@Override
+		public int getMaxInactiveInterval() {
+			return maxInactiveInterval;
+		}
+
+		@Override
+		public ServletContext getServletContext() {
+			return servletContext;
+		}
+
+		@Override
+		public Object getValue(String key) {
+			return values.get(key);
+		}
+
+		@Override
+		public String[] getValueNames() {
+			return ArrayUtil.convertListToArray(values.keySet());
+		}
+
+		@Override
+		public void invalidate() {
+			LOGGER.warning("This method is not implemented!");
+		}
+
+		@Override
+		public boolean isNew() {
+			LOGGER.warning("This method is not implemented!");
+			return false;
+		}
+
+		@Override
+		public void putValue(String key, Object value) {
+			values.put(key, value);
+		}
+
+		@Override
+		public void removeAttribute(String key) {
+			attributes.remove(key);
+		}
+
+		@Override
+		public void removeValue(String key) {
+			values.remove(key);
+		}
+
+		@Override
+		public void setAttribute(String key, Object value) {
+			attributes.put(key, value);
+		}
+
+		@Override
+		public void setMaxInactiveInterval(int maxInactiveInterval) {
+			this.maxInactiveInterval = maxInactiveInterval;
+		}
+
+		@SuppressWarnings("deprecation")
+		@Override
+		public HttpSessionContext getSessionContext() {
+			// TODO Auto-generated method stub
+			return null;
+		}
+
+	}
+
 }

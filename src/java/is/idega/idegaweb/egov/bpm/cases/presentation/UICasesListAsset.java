@@ -11,7 +11,6 @@ import org.apache.myfaces.custom.htmlTag.HtmlTag;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.idega.bpm.pdf.servlet.BPMTaskPDFPrinter;
-import com.idega.bpm.pdf.servlet.XFormToPDFWriter;
 import com.idega.facelets.ui.FaceletComponent;
 import com.idega.idegaweb.IWBundle;
 import com.idega.idegaweb.egov.bpm.data.CaseState;
@@ -66,7 +65,7 @@ public class UICasesListAsset extends IWBaseComponent {
 						.getProcessInstance(pId);
 				List<CaseStateInstance> states = getCasesBPMDAO().getStateInstancesForProcess(pId);
 				if (!ListUtil.isEmpty(states)) {
-					List<CaseStatePresentation> stateTable = new ArrayList<CaseStatePresentation>();
+					List<CaseStatePresentation> stateTable = new ArrayList<>();
 					for (int i = 0; i < states.size(); i++){
 						CaseStatePresentation statePrsnt = new CaseStatePresentation();
 						CaseStateInstance state = states.get(i);
@@ -90,11 +89,6 @@ public class UICasesListAsset extends IWBaseComponent {
 		attachmentLink.setStyleClass(CasesEngineImp.FILE_DOWNLOAD_LINK_STYLE_CLASS);
 		attachmentLink.setMediaWriterClass(AttachmentWriter.class);
 		linksContainer.getChildren().add(attachmentLink);
-
-		DownloadLink pdfLink = new DownloadLink();
-		pdfLink.setStyleClass(CasesEngineImp.PDF_GENERATOR_AND_DOWNLOAD_LINK_STYLE_CLASS);
-		pdfLink.setMediaWriterClass(XFormToPDFWriter.class);
-		linksContainer.getChildren().add(pdfLink);
 
 		DownloadLink taskInPdf = new DownloadLink();
 		taskInPdf.setStyleClass(CasesEngineImp.DOWNLOAD_TASK_IN_PDF_LINK_STYLE_CLASS);

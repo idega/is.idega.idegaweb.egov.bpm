@@ -19,13 +19,11 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Service;
 
-import com.idega.block.form.business.FormConverterToPDF;
 import com.idega.block.process.business.CaseBusiness;
 import com.idega.block.process.business.file.CaseAttachment;
 import com.idega.block.process.business.pdf.CaseConverterToPDF;
 import com.idega.block.process.business.pdf.CasePDF;
 import com.idega.block.process.data.Case;
-import com.idega.bpm.pdf.business.FormConverterToPDFBean;
 import com.idega.core.accesscontrol.business.LoggedOnInfo;
 import com.idega.core.accesscontrol.business.LoginBusinessBean;
 import com.idega.core.accesscontrol.business.LoginSession;
@@ -64,9 +62,6 @@ public class ProcessCaseConverterToPDF extends DefaultSpringBean implements Case
 
 	@Autowired
 	private PDFGenerator pdfGenerator;
-
-	@Autowired
-	private FormConverterToPDFBean formConverter;
 
 	@Autowired
 	private BinaryVariablesHandler attachmentsHandler;
@@ -173,7 +168,7 @@ public class ProcessCaseConverterToPDF extends DefaultSpringBean implements Case
 				request = iwc.getRequest();
 			}
 
-			List<CasePDF> pdfs = new ArrayList<CasePDF>();
+			List<CasePDF> pdfs = new ArrayList<>();
 			for (TaskInstanceW tiW: finishedTasks) {
 				String taskInstanceId = null;
 				try {
@@ -188,19 +183,7 @@ public class ProcessCaseConverterToPDF extends DefaultSpringBean implements Case
 				String taskEnd = new IWTimestamp(ti.getEnd()).getDateString("yyyy-MM-dd_HH-mm-ss");
 				CasePDF casePDF = null;
 				try {
-
-					if (request != null) {
-						request.setAttribute(FormConverterToPDF.RENDERING_TASK_INSTANCE, taskInstanceId);
-					}
-
-					formConverter.addStyleSheetsForPDF(iwc);
-
 					UIComponent component = null;
-					try {
-						component = formConverter.getComponentToRender(iwc, taskInstanceId, null, null);
-					} catch (Exception e) {
-						getLogger().log(Level.WARNING, "Error getting UI component for task instance: " + taskInstanceId, e);
-					}
 					if (component == null) {
 						getLogger().warning("Failed to get UI component for task instance: " + taskInstanceId);
 						continue;
@@ -224,11 +207,7 @@ public class ProcessCaseConverterToPDF extends DefaultSpringBean implements Case
 							identifier,
 							bytes
 					);
-				} finally {
-					if (request != null) {
-						request.removeAttribute(FormConverterToPDF.RENDERING_TASK_INSTANCE);
-					}
-				}
+				} finally {}
 
 				if (casePDF != null) {
 					pdfs.add(casePDF);

@@ -34,7 +34,6 @@ import com.idega.block.process.data.Case;
 import com.idega.block.process.data.CaseBMPBean;
 import com.idega.block.process.data.CaseHome;
 import com.idega.bpm.model.VariableInstance;
-import com.idega.bpm.xformsview.converters.ObjectCollectionConverter;
 import com.idega.builder.bean.AdvancedProperty;
 import com.idega.business.IBOLookup;
 import com.idega.core.business.DefaultSpringBean;
@@ -747,7 +746,8 @@ public class BoardCasesManagerImpl extends DefaultSpringBean implements BoardCas
 		if (value instanceof Collection<?>) {
 			Collection<?> jsonParts = (Collection<?>) value;
 			for (Object jsonPart: jsonParts) {
-				Map<String, String> genericValue = ObjectCollectionConverter.JSONToObj(jsonPart.toString());
+				@SuppressWarnings("unchecked")
+				Map<String, String> genericValue = CoreConstants.GSON.fromJson(jsonPart.toString(), Map.class);
 				if (genericValue != null) {
 					object.add(genericValue);
 				}

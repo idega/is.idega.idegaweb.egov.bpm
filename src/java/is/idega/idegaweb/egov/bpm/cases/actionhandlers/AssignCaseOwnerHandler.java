@@ -17,7 +17,7 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.idega.block.form.bean.SubmissionDataBean;
+import com.idega.block.process.business.ProcessConstants;
 import com.idega.business.IBOLookup;
 import com.idega.business.IBOLookupException;
 import com.idega.business.IBORuntimeException;
@@ -107,7 +107,7 @@ public class AssignCaseOwnerHandler extends DefaultSpringBean implements ActionH
 		User ownerUser = null;
 		Integer ownerId = getOwnerUserId();
 		if (ownerId == null) {
-			Object ownerPersonalIdVar = ectx.getVariable(SubmissionDataBean.VARIABLE_OWNER_PERSONAL_ID);
+			Object ownerPersonalIdVar = ectx.getVariable(ProcessConstants.CASE_OWNER_PERSONAL_ID);
 			if (ownerPersonalIdVar instanceof String) {
 				try {
 					ownerUser = getUserBusiness(iwac).getUser((String) ownerPersonalIdVar);
@@ -116,7 +116,7 @@ public class AssignCaseOwnerHandler extends DefaultSpringBean implements ActionH
 				}
 			}
 			if (ownerUser == null) {
-				Collection<VariableInstanceInfo> data = getVariableInstanceQuerier().getVariableByProcessInstanceIdAndVariableName(processInstanceId, SubmissionDataBean.VARIABLE_OWNER_PERSONAL_ID);
+				Collection<VariableInstanceInfo> data = getVariableInstanceQuerier().getVariableByProcessInstanceIdAndVariableName(processInstanceId, ProcessConstants.CASE_OWNER_PERSONAL_ID);
 				if (!ListUtil.isEmpty(data)) {
 					String personalId = data.iterator().next().getValue();
 					try {

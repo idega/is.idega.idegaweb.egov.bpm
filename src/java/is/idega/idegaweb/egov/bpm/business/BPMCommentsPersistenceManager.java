@@ -4,15 +4,12 @@ import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-
-import javax.jcr.security.Privilege;
 
 import org.jbpm.JbpmContext;
 import org.jbpm.JbpmException;
@@ -23,35 +20,24 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.idega.block.article.bean.ArticleCommentAttachmentInfo;
-import com.idega.block.article.bean.CommentEntry;
 import com.idega.block.article.bean.CommentsViewerProperties;
 import com.idega.block.article.business.CommentsPersistenceManager;
 import com.idega.block.article.business.DefaultCommentsPersistenceManager;
-import com.idega.block.article.component.ArticleCommentAttachmentStatisticsViewer;
 import com.idega.block.article.component.CommentsViewer;
 import com.idega.block.article.data.Comment;
-import com.idega.block.article.data.CommentHome;
 import com.idega.block.process.business.CaseBusiness;
 import com.idega.block.process.data.Case;
 import com.idega.block.process.variables.Variable;
 import com.idega.block.process.variables.VariableDataType;
-import com.idega.block.rss.business.RSSBusiness;
-import com.idega.builder.bean.AdvancedProperty;
-import com.idega.builder.business.BuilderLogic;
 import com.idega.business.file.FileDownloadNotificationProperties;
-import com.idega.content.business.ContentConstants;
 import com.idega.core.accesscontrol.business.AccessController;
 import com.idega.core.accesscontrol.business.NotLoggedOnException;
-import com.idega.core.contact.data.Email;
 import com.idega.core.file.data.ICFile;
-import com.idega.data.IDOLookup;
 import com.idega.idegaweb.IWApplicationContext;
 import com.idega.idegaweb.IWMainApplication;
 import com.idega.idegaweb.IWResourceBundle;
 import com.idega.idegaweb.egov.bpm.data.CaseProcInstBind;
 import com.idega.idegaweb.egov.bpm.data.dao.CasesBPMDAO;
-import com.idega.jackrabbit.repository.access.JackrabbitAccessControlEntry;
 import com.idega.jbpm.BPMContext;
 import com.idega.jbpm.JbpmCallback;
 import com.idega.jbpm.data.ProcessManagerBind;
@@ -62,10 +48,6 @@ import com.idega.jbpm.rights.Right;
 import com.idega.jbpm.utils.JBPMConstants;
 import com.idega.jbpm.variables.BinaryVariable;
 import com.idega.presentation.IWContext;
-import com.idega.repository.RepositoryConstants;
-import com.idega.repository.access.AccessControlEntry;
-import com.idega.repository.access.AccessControlList;
-import com.idega.repository.access.RepositoryPrivilege;
 import com.idega.user.business.UserBusiness;
 import com.idega.user.data.User;
 import com.idega.util.CoreConstants;
@@ -74,10 +56,6 @@ import com.idega.util.IOUtil;
 import com.idega.util.ListUtil;
 import com.idega.util.StringUtil;
 import com.idega.util.URIUtil;
-import com.sun.syndication.feed.WireFeed;
-import com.sun.syndication.feed.atom.Entry;
-import com.sun.syndication.feed.atom.Feed;
-import com.sun.syndication.feed.synd.SyndFeed;
 
 import is.idega.idegaweb.egov.application.business.ApplicationBusiness;
 import is.idega.idegaweb.egov.application.data.Application;
@@ -232,130 +210,6 @@ public class BPMCommentsPersistenceManager extends DefaultCommentsPersistenceMan
 		return getResourceBundle(iwc).getLocalizedString("feed.all_comments_of_a_process", "All comments of a process");
 	}
 
-	private void updateAccessRights(String uri) {
-		AccessControlList acl = null;
-		try {
-			if (StringUtil.isEmpty(uri) || !getRepositoryService().getExistence(uri))
-			 {
-				return;	//	Resource does not exist
-			}
-
-			acl = getRepositoryService().getAccessControlList(uri);
-			if (acl == null) {
-				return;
-			}
-
-			AccessControlEntry ace = new JackrabbitAccessControlEntry(RepositoryConstants.SUBJECT_URI_AUTHENTICATED);
-			ace.addPrivilege(new RepositoryPrivilege(Privilege.JCR_READ));
-			acl.add(ace);
-
-			getRepositoryService().storeAccessControlList(acl);
-		} catch (Exception e) {}
-	}
-
-	@Override
-	public Feed getCommentsFeed(String processInstanceId) {
-		String uri = getLinkToCommentsXML(processInstanceId);
-		if (StringUtil.isEmpty(uri)) {
-			LOGGER.warning("URI to comments feed was not constructed!");
-			return null;
-		}
-
-		try {
-			if (!getRepositoryService().getExistence(uri)) {
-				return null;
-			}
-		} catch (Exception e) {
-			LOGGER.log(Level.WARNING, "Error checking resource's existence", e);
-			return null;
-		}
-
-		updateAccessRights(uri);
-
-		RSSBusiness rss = getRSSBusiness();
-		if (rss == null) {
-			LOGGER.warning(RSSBusiness.class + " service is not available!");
-			return null;
-		}
-		User currentUser = getLegacyUser(getCurrentUser());
-		if (currentUser == null) {
-			LOGGER.warning("User is not logged in!");
-			return null;
-		}
-
-		String pathToFeed = null;
-		try {
-			pathToFeed = new StringBuilder(getHost(false)).append(getRepositoryService().getWebdavServerURL()).append(uri).toString();
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-		if (StringUtil.isEmpty(pathToFeed)) {
-			LOGGER.log(Level.SEVERE, "Error creating path to comments feed!");
-			return null;
-		}
-		SyndFeed comments = rss.getFeedAuthenticatedByUser(pathToFeed, currentUser);
-		if (comments == null) {
-			LOGGER.log(Level.WARNING, "Unable to get comments feed ('" + pathToFeed + "') by current (" + currentUser + ") user, trying with admin user");
-			comments = rss.getFeedAuthenticatedByAdmin(pathToFeed);
-		}
-		if (comments == null) {
-			LOGGER.log(Level.SEVERE, "Error getting comments feed ('" + pathToFeed + "') by super admin!");
-			return null;
-		}
-
-		if (comments instanceof Feed) {
-			return (Feed) comments;
-		}
-
-		WireFeed wireFeed = comments.createWireFeed();
-		if (wireFeed instanceof Feed) {
-			return (Feed) wireFeed;
-		}
-
-		LOGGER.warning("Object " + wireFeed + " (" + wireFeed.getClass() + ") is not instance of: " + Feed.class);
-		return null;
-	}
-
-	@Override
-	public boolean storeFeed(String processInstanceId, Feed comments) {
-		if (comments == null) {
-			LOGGER.warning("Comments feed is undefined!");
-			return false;
-		}
-
-		String url = getLinkToCommentsXML(processInstanceId);
-		if (StringUtil.isEmpty(url)) {
-			LOGGER.warning("Unable to resolve link to comments using process instance id: " + processInstanceId + " for comments feed: " + comments);
-			return false;
-		}
-
-		String commentsContent = getFeedContent(comments);
-		if (commentsContent == null) {
-			return false;
-		}
-
-		String fileBase = url;
-		String fileName = url;
-		int index = url.lastIndexOf(ContentConstants.SLASH);
-		if (index != -1) {
-			fileBase = url.substring(0, index + 1);
-			fileName = url.substring(index + 1);
-		}
-		try {
-			return getRepositoryService().uploadFileAndCreateFoldersFromStringAsRoot(fileBase, fileName, commentsContent, ContentConstants.XML_MIME_TYPE);
-		} catch (Exception e) {
-			LOGGER.log(Level.SEVERE, "Error storing comments feed", e);
-		}
-
-		LOGGER.warning("Unable to upload comments " + commentsContent + " to: " + fileBase + fileName);
-		return false;
-	}
-
-	private RSSBusiness getRSSBusiness() {
-		return getServiceInstance(RSSBusiness.class);
-	}
-
-	// TODO: When access rights (to repository resources) are fixed, use current user!
 	@Override
 	public User getUserAvailableToReadWriteCommentsFeed(IWContext iwc) {
 		User currentUser = null;
@@ -441,247 +295,6 @@ public class BPMCommentsPersistenceManager extends DefaultCommentsPersistenceMan
 
 	protected boolean canReadAndWriteAllComments(Long identifier, User user) {
 		return false;
-	}
-
-	@SuppressWarnings("unchecked")
-	@Override
-	public List<? extends Entry> getEntriesToFormat(Feed comments, CommentsViewerProperties properties) {
-		List<Entry> allEntries = comments.getEntries();
-		if (ListUtil.isEmpty(allEntries)) {
-			return null;
-		}
-
-		boolean hasFullRights = hasFullRightsForComments(properties.getIdentifier());
-
-		User currentUser = getLegacyUser(getCurrentUser());
-		if (currentUser == null) {
-			return null;
-		}
-		int userId = -1;
-		try {
-			userId = Integer.valueOf(currentUser.getId());
-		} catch(NumberFormatException e) {
-			LOGGER.warning("Error converting to number " + currentUser.getId());
-			return null;
-		}
-
-		List<Entry> filteredEntries = new ArrayList<Entry>(allEntries.size());
-		Map<String, Entry> entries = new HashMap<String, Entry>(allEntries.size());
-		for (Entry entry: allEntries) {
-			entries.put(entry.getId(), entry);
-		}
-
-		Collection<Comment> commentsByProcessInstance = null;
-		try {
-			CommentHome commentHome = (CommentHome) IDOLookup.getHome(Comment.class);
-			commentsByProcessInstance = commentHome.findAllCommentsByHolder(properties.getIdentifier());
-		} catch(Exception e) {
-			LOGGER.log(Level.WARNING, "Error getting comments by holder: " + properties.getIdentifier(), e);
-			return null;
-		}
-		if (ListUtil.isEmpty(commentsByProcessInstance)) {
-			return null;
-		}
-
-		boolean canSeeAndWriteCommentsAllComments = canReadAndWriteAllComments(getConvertedValue(properties.getIdentifier()), currentUser);
-
-		for (Comment comment: commentsByProcessInstance) {
-			Entry entry = entries.get(comment.getEntryId());
-			if (entry != null && !filteredEntries.contains(entry)) {
-				CommentEntry commentEntry = new CommentEntry(entry);
-
-				if (properties.isFetchFully()) {
-					fillWithAttachments(comment, commentEntry, properties, hasFullRights);
-				}
-
-				boolean visible = true;
-				boolean checkIfRead = false;
-				if (comment.isPrivateComment()) {
-					if (hasFullRights) {
-						//	Handler
-						commentEntry.setPublishable(isRelyToComment(comment) != null);
-						commentEntry.setPublished(comment.isAnnouncedToPublic());
-						commentEntry.setReplyable(isReplyable(comment, currentUser));
-						commentEntry.setPrimaryKey(comment.getPrimaryKey().toString());
-						fillWithReaders(properties, comment, commentEntry);
-					} else if (comment.isAnnouncedToPublic() || canSeeAndWriteCommentsAllComments) {
-						//	Comment was announced to public
-						commentEntry.setPrimaryKey(comment.getPrimaryKey().toString());
-						checkIfRead = true;
-					} else if (isReplyToPrivateComment(comment, currentUser) || canSeeAndWriteCommentsAllComments) {
-						//	This is a reply-comment to private comment
-						commentEntry.setPrimaryKey(comment.getPrimaryKey().toString());
-						checkIfRead = true;
-					} else if (comment.getAuthorId().intValue() != userId || canSeeAndWriteCommentsAllComments) {
-						//	Not this user's private comment
-						visible = false;
-					}
-				} else {
-					if (!hasFullRights && comment.isAnnouncedToPublic() || canSeeAndWriteCommentsAllComments) {
-						commentEntry.setPrimaryKey(comment.getPrimaryKey().toString());
-						checkIfRead = true;
-					}
-					if (hasFullRights) {
-						fillWithReaders(properties, comment, commentEntry);
-					}
-				}
-
-				if (visible) {
-					if (properties.isFetchFully()&& checkIfRead) {
-						if (!isCommentRead(comment, currentUser)) {
-							commentEntry.setReadable(true);
-							markAsRead(comment, currentUser, commentEntry);
-						}
-					}
-
-					filteredEntries.add(commentEntry);
-				}
-			}
-		}
-
-		return filteredEntries;
-	}
-
-	private void fillWithAttachments(Comment comment, CommentEntry commentEntry, CommentsViewerProperties properties, boolean fullRights) {
-		Collection<ICFile> attachments = comment.getAllAttachments();
-		if (ListUtil.isEmpty(attachments)) {
-			return;
-		}
-
-		List<BinaryVariable> processAttachments = getAllProcessAttachments(properties.getIdentifier());
-		String commentId = comment.getPrimaryKey().toString();
-		for (ICFile attachment: attachments) {
-			if (fullRights || isAttachmentVisible(processAttachments, attachment.getHash(), comment.isPrivateComment())) {
-				try {
-					String name = URLDecoder.decode(attachment.getName(), CoreConstants.ENCODING_UTF8);
-					ArticleCommentAttachmentInfo info = new ArticleCommentAttachmentInfo();
-					info.setName(name);
-					info.setUri(getUriToAttachment(commentId, attachment, null));
-
-					if (fullRights) {
-						info.setCommentId(commentId);
-						String attachmentId = attachment.getPrimaryKey().toString();
-						info.setAttachmentId(attachmentId);
-						info.setBeanIdentifier(properties.getSpringBeanIdentifier());
-						info.setIdentifier(properties.getIdentifier());
-						info.setStatisticsUri(BuilderLogic.getInstance().getUriToObject(ArticleCommentAttachmentStatisticsViewer.class, Arrays.asList(
-								new AdvancedProperty(ArticleCommentAttachmentStatisticsViewer.COMMENT_ID_PARAMETER, commentId),
-								new AdvancedProperty(ArticleCommentAttachmentStatisticsViewer.COMMENT_ATTACHMENT_ID_PARAMETER, attachmentId),
-								new AdvancedProperty(ArticleCommentAttachmentStatisticsViewer.IDENTIFIER_PARAMETER, properties.getIdentifier()),
-								new AdvancedProperty(ArticleCommentAttachmentStatisticsViewer.BEAN_IDENTIFIER_PARAMETER, properties.getSpringBeanIdentifier())
-						)));
-					}
-
-					commentEntry.addAttachment(info);
-				} catch(Exception e) {
-					LOGGER.log(Level.WARNING, "Error adding attachment's link: " + attachment.getFileUri(), e);
-				}
-			}
-		}
-	}
-
-	private boolean isAttachmentVisible(List<BinaryVariable> processAttachments, Integer hash, boolean privateComment) {
-		if (privateComment) {
-			return true;
-		}
-
-		if (ListUtil.isEmpty(processAttachments)) {
-			//	No attachments for the process
-			return false;
-		}
-
-		if (hash == null) {
-			return false;
-		}
-
-		for (BinaryVariable processAttachment: processAttachments) {
-			if (hash.intValue() == processAttachment.getHash().intValue()) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	private List<BinaryVariable> getAllProcessAttachments(String processInstanceId) {
-		ProcessInstanceW piw = getProcessInstance(processInstanceId);
-		if (piw == null) {
-			return null;
-		}
-
-		IWContext iwc = CoreUtil.getIWContext();
-		return piw.getAttachments(iwc);
-	}
-
-	private void fillWithReaders(CommentsViewerProperties properties, Comment comment, CommentEntry commentEntry) {
-		if (!properties.isFetchFully()) {
-			return;
-		}
-
-		Collection<User> readBy = comment.getReadBy();
-		if (ListUtil.isEmpty(readBy)) {
-			return;
-		}
-
-		for (User reader: readBy) {
-			AdvancedProperty readerInfo = new AdvancedProperty(reader.getName());
-
-			Collection<Email> emails = reader.getEmails();
-			if (!ListUtil.isEmpty(emails)) {
-				readerInfo.setValue(emails.iterator().next().getEmailAddress());
-			}
-
-			commentEntry.addReader(readerInfo);
-		}
-	}
-
-	private void markAsRead(Comment comment, User user, CommentEntry commentEntry) {
-		try {
-			comment.addReadBy(user);
-			comment.store();
-			commentEntry.setReadable(false);
-		} catch(Exception e) {
-			LOGGER.log(Level.WARNING, "Error marking as read", e);
-		}
-	}
-
-	private Comment isRelyToComment(Comment comment) {
-		Integer replyToId = comment.getReplyForCommentId();
-		if (replyToId == null || replyToId < 0) {
-			return null;
-		}
-
-		return getComment(replyToId);
-	}
-
-	private boolean isReplyToPrivateComment(Comment comment, User user) {
-		Comment originalComment = isRelyToComment(comment);
-		if (originalComment == null) {
-			return false;
-		}
-
-		try {
-			if (originalComment.getAuthorId().intValue() == Integer.valueOf(user.getId()).intValue()) {
-				return true;
-			}
-		} catch(Exception e) {
-			LOGGER.log(Level.WARNING, "Error checking if current user is author of comment: " + originalComment, e);
-		}
-		return false;
-	}
-
-	private boolean isReplyable(Comment comment, User user) {
-		if (comment.isAnnouncedToPublic()) {
-			return false;
-		}
-
-		Integer replyToId = comment.getReplyForCommentId();
-		return replyToId == null || replyToId == -1 ? true : false;
-	}
-
-	private boolean isCommentRead(Comment comment, User user) {
-		Collection<User> readers = comment.getReadBy();
-		return (ListUtil.isEmpty(readers)) ? false : readers.contains(user);
 	}
 
 	@Override
@@ -879,7 +492,7 @@ public class BPMCommentsPersistenceManager extends DefaultCommentsPersistenceMan
 			return null;
 		}
 
-		List<User> handlers = new ArrayList<User>();
+		List<User> handlers = new ArrayList<>();
 		handlers.add(handler);
 		return handlers;
 	}
@@ -931,7 +544,7 @@ public class BPMCommentsPersistenceManager extends DefaultCommentsPersistenceMan
 			return super.getUriToDocument(properties, identifier, users);
 		}
 
-		Map<String, String> linksForUsers = new HashMap<String, String>();
+		Map<String, String> linksForUsers = new HashMap<>();
 		for (User user: users) {
 			CaseUserImpl caseUser = null;
 			try {

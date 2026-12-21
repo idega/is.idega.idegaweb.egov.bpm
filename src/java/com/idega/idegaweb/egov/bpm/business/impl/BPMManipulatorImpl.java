@@ -38,7 +38,6 @@ import com.idega.block.process.data.CaseBMPBean;
 import com.idega.block.process.data.CaseHome;
 import com.idega.block.process.variables.Variable;
 import com.idega.block.process.variables.VariableDataType;
-import com.idega.bpm.xformsview.converters.DataConvertersFactory;
 import com.idega.builder.bean.AdvancedProperty;
 import com.idega.core.accesscontrol.business.AccessController;
 import com.idega.core.accesscontrol.business.LoginBusinessBean;
@@ -97,17 +96,7 @@ public class BPMManipulatorImpl extends DefaultSpringBean implements BPMManipula
 	private BPMContext bpmContext;
 
 	@Autowired
-	private DataConvertersFactory convertersFactory;
-
-	@Autowired
 	private VariableInstanceQuerier variableInstanceQuerier;
-
-	private DataConvertersFactory getConvertersFactory() {
-		if (convertersFactory == null) {
-			ELUtil.getInstance().autowire(this);
-		}
-		return convertersFactory;
-	}
 
 	@Override
 	@RemoteMethod
@@ -795,11 +784,6 @@ public class BPMManipulatorImpl extends DefaultSpringBean implements BPMManipula
 				VariableDataType dataType = VariableDataType.getVariableType(name);
 				variable = new Variable(name, dataType);
 				Object variableValue = null;
-				try {
-					variableValue = getConvertersFactory().createConverter(dataType).convert(value);
-				} catch (Exception e) {
-					getLogger().log(Level.WARNING, "Error converting '" + value + "' into real value for variable " + name + " for task instance " + startTaskInstanceId, e);
-				}
 				if (variableValue == null || StringUtil.isEmpty(variableValue.toString())) {
 					getLogger().warning("Failed to convert '" + value + "' into real value for variable " + name + " for task instance " + startTaskInstanceId);
 					continue;

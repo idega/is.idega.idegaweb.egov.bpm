@@ -1,6 +1,5 @@
 package is.idega.idegaweb.egov.bpm.business;
 
-import java.util.List;
 import java.util.logging.Level;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,17 +9,14 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.idega.block.form.bean.SubmissionDataBean;
 import com.idega.block.process.data.bean.Case;
 import com.idega.block.process.data.dao.CaseDAO;
 import com.idega.core.business.DefaultSpringBean;
 import com.idega.idegaweb.egov.bpm.data.CaseProcInstBind;
 import com.idega.idegaweb.egov.bpm.data.dao.CasesBPMDAO;
-import com.idega.jbpm.data.Variable;
 import com.idega.jbpm.data.dao.BPMDAO;
 import com.idega.jbpm.event.BPMContextSavedEvent;
 import com.idega.util.CoreUtil;
-import com.idega.util.ListUtil;
 import com.idega.util.StringUtil;
 
 @Service
@@ -66,14 +62,7 @@ public class BPMContextInterceptor extends DefaultSpringBean implements Applicat
 			return null;
 		}
 
-		List<Variable> variables = getBpmDAO().getVariablesByNameAndProcessInstance(SubmissionDataBean.VARIABLE_CASE_DESCRIPTION, procInstId);
-		if (ListUtil.isEmpty(variables)) {
-			getLogger().warning("No variables found for proc. inst. with ID: " + procInstId + " and variable " + SubmissionDataBean.VARIABLE_CASE_DESCRIPTION);
-			return null;
-		}
-
-		String subject = variables.get(0).getValue();
-		return subject;
+		return null;
 	}
 
 	@Transactional(readOnly = false)

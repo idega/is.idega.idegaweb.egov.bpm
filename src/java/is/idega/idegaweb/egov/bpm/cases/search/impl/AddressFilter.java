@@ -5,7 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.logging.Level;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
@@ -32,6 +32,7 @@ public class AddressFilter extends DefaultCasesListSearchFilter {
 	@Autowired
 	private CasesBPMDAO casesBPMDAO;
 
+	@SuppressWarnings("deprecation")
 	@Override
 	public List<Integer> getSearchResults(List<Integer> casesIds) {
 		String addressToSearch = getAddress();
@@ -73,9 +74,9 @@ public class AddressFilter extends DefaultCasesListSearchFilter {
 						}
 
 						//Checking if address is the same
-						String caseAddress = StringUtils.isNotBlank(street) ? street : "";
-						caseAddress += StringUtils.isNotBlank(houseNumber) ? houseNumber : "";
-						caseAddress += StringUtils.isNotBlank(appartmentNumber) ? appartmentNumber : "";
+						String caseAddress = !StringUtil.isEmpty(street) ? street : "";
+						caseAddress += !StringUtil.isEmpty(houseNumber) ? houseNumber : "";
+						caseAddress += !StringUtil.isEmpty(appartmentNumber) ? appartmentNumber : "";
 						if ( addressToSearchWithoutSymbols.equalsIgnoreCase(caseAddress) || (!StringUtils.contains(addressToSearch, " ") && addressToSearch.equalsIgnoreCase(street)) ) {
 							casesByAddressIds.add(bind.getCaseId());
 						}
